@@ -19,6 +19,7 @@ const startTime = document.getElementById("start-time");
 const endTime = document.getElementById("end-time");
 const downloadLink = document.getElementById("download-link");
 const logOutput = document.getElementById("log-output");
+const clipsGallery = document.getElementById("clips-gallery");
 const captionText = document.getElementById("caption-text");
 const captionStyle = document.getElementById("caption-style");
 const captionPosition = document.getElementById("caption-position");
@@ -90,6 +91,61 @@ const updateAnalysisResult = (videoInfo, moments) => {
   videoDuration.textContent = videoInfo.duration ? `${videoInfo.duration} segundos` : "-";
   videoPlatform.textContent = videoInfo.platform || "-";
   renderMoments(moments);
+  renderClips(moments);
+};
+
+const renderClips = (moments) => {
+  const gallery = document.getElementById("clips-gallery");
+  if (!gallery) return;
+  gallery.innerHTML = "";
+  if (!moments || moments.length === 0) {
+    gallery.innerHTML = '<div class="clip-card placeholder">Nenhum clipe ainda — inicie a análise.</div>';
+    return;
+  }
+
+  moments.forEach((moment) => {
+    const card = document.createElement("div");
+    card.className = "clip-card";
+
+    const thumb = document.createElement("div");
+    thumb.className = "thumb";
+    card.appendChild(thumb);
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.innerHTML = `
+      <strong>${moment.label || "Momento detectado"}</strong>
+      <span>${moment.start} → ${moment.end}</span>
+      <span>${moment.tag_label || moment.tag || ""}</span>
+    `;
+    card.appendChild(meta);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const useBtn = document.createElement("button");
+    useBtn.type = "button";
+    useBtn.textContent = "Usar";
+    useBtn.addEventListener("click", () => {
+      startTime.value = moment.start;
+      endTime.value = moment.end;
+      clipUrl.value = currentVideoUrl;
+      clipCard.hidden = false;
+      log(`Momento ${moment.start} → ${moment.end} aplicado ao clipe`);
+    });
+    const previewBtn = document.createElement("button");
+    previewBtn.type = "button";
+    previewBtn.textContent = "Editar";
+    previewBtn.addEventListener("click", () => {
+      clipUrl.value = currentVideoUrl;
+      clipCard.hidden = false;
+      log(`Abra o editor para o trecho ${moment.start} → ${moment.end}`);
+    });
+    actions.appendChild(useBtn);
+    actions.appendChild(previewBtn);
+    card.appendChild(actions);
+
+    gallery.appendChild(card);
+  });
 };
 
 const pollStatus = async (jobId) => {
@@ -147,6 +203,7 @@ analyzeForm.addEventListener("submit", async (event) => {
   momentsList.hidden = true;
   clipCard.hidden = true;
   downloadCard.hidden = true;
+  clipsGallery.innerHTML = '<div class="clip-card placeholder">Nenhum clipe ainda — inicie a análise.</div>';
   showAnalysisState("pending", 0, "Solicitando análise...");
   log(`Iniciando análise para ${url}`);
 
@@ -199,6 +256,17 @@ clipForm.addEventListener("submit", async (event) => {
   if (!payload.video_url || !payload.start_time || !payload.end_time) {
     log("Preencha URL, início e fim do clipe.");
     return;
+  }
+
+  const startParts = payload.start_time.split(":").map(Number);
+  const endParts = payload.end_time.split(":").map(Number);
+  if (endParts.length === startParts.length) {
+    const startSeconds = startParts.reduce((acc, val) => acc * 60 + val, 0);
+    const endSeconds = endParts.reduce((acc, val) => acc * 60 + val, 0);
+    if (endSeconds <= startSeconds) {
+      log("O tempo de fim deve ser maior que o tempo de início.");
+      return;
+    }
   }
 
   clipButton.disabled = true;

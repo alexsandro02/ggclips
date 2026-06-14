@@ -5,38 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Clipador: gere clipes com IA a partir de vídeos online. Analise momentos, adicione legendas e baixe o resultado." />
   <title>Clipador</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <header class="hero" role="banner">
-      <div>
-        <div class="hero-top">
-          <span class="badge">Clipador</span>
-          <span class="hero-pill">Beta gratuito</span>
-        </div>
-        <h1>Crie clipes com IA</h1>
-        <p class="hero-tagline">Analise vídeos com inteligência, encontre os melhores momentos automaticamente e gere um clipe pronto para redes sociais.</p>
+    <header class="hero">
+      <div class="hero-top">
+        <span class="badge">Clipador</span>
+        <span class="hero-pill">Beta gratuito</span>
       </div>
-      <div class="hero-visual" aria-hidden="true">
-        <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="g1" x1="0" x2="1">
-              <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.95"/>
-              <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.9"/>
-            </linearGradient>
-          </defs>
-          <g fill="url(#g1)">
-            <path d="M421.6,286.3Q389,322,349.6,344.7Q310.1,367.3,268.9,361.9Q227.8,356.6,187.5,334.7Q147.1,312.9,115.2,279.2Q83.3,245.4,83.2,204.3Q83.1,163.2,111.9,131.9Q140.7,100.6,178.6,82.7Q216.5,64.8,257.8,56.5Q299.1,48.3,332.7,69.8Q366.3,91.4,402,118.1Q437.7,144.8,443.6,179.9Q449.6,214.9,421.6,286.3Z" />
-          </g>
-        </svg>
+      <h1>Crie clipes com IA</h1>
+      <p class="hero-tagline">Analise vídeos com inteligência, encontre os melhores momentos automaticamente e gere um clipe pronto para redes sociais.</p>
+      <div class="hero-ctas">
+        <a class="cta-btn primary" href="#analyze-form">Analisar vídeo</a>
+        <a class="cta-btn ghost" href="#how-it-works">Como funciona</a>
       </div>
     </header>
 
-    <main class="grid" role="main">
+    <main class="grid">
       <section class="card feature-card">
         <div class="feature-grid">
           <article>
@@ -110,11 +96,16 @@
           <label for="clip-url">URL do vídeo</label>
           <input id="clip-url" type="url" placeholder="https://youtube.com/watch?v=..." required />
 
-          <label for="start-time">Início do clipe</label>
-          <input id="start-time" type="text" placeholder="00:12" required />
-
-          <label for="end-time">Fim do clipe</label>
-          <input id="end-time" type="text" placeholder="00:52" required />
+          <div class="field-row">
+            <div>
+              <label for="start-time">Início do clipe</label>
+              <input id="start-time" type="text" placeholder="00:12" required />
+            </div>
+            <div>
+              <label for="end-time">Fim do clipe</label>
+              <input id="end-time" type="text" placeholder="00:52" required />
+            </div>
+          </div>
 
           <label for="aspect-ratio">Aspect ratio</label>
           <select id="aspect-ratio">
@@ -127,30 +118,40 @@
           <label for="caption-text">Texto da legenda</label>
           <input id="caption-text" type="text" placeholder="Digite a legenda" />
 
-          <label for="caption-style">Estilo da legenda</label>
-          <select id="caption-style">
-            <option value="tiktok">tiktok</option>
-            <option value="karaoke">karaoke</option>
-            <option value="neon">neon</option>
-            <option value="shadow">shadow</option>
-            <option value="outline">outline</option>
-            <option value="box">box</option>
-            <option value="gradient">gradient</option>
-            <option value="minimal">minimal</option>
-          </select>
+          <div class="field-row">
+            <div>
+              <label for="caption-style">Estilo da legenda</label>
+              <select id="caption-style">
+                <option value="tiktok">tiktok</option>
+                <option value="karaoke">karaoke</option>
+                <option value="neon">neon</option>
+                <option value="shadow">shadow</option>
+                <option value="outline">outline</option>
+                <option value="box">box</option>
+                <option value="gradient">gradient</option>
+                <option value="minimal">minimal</option>
+              </select>
+            </div>
+            <div>
+              <label for="caption-position">Posição da legenda</label>
+              <select id="caption-position">
+                <option value="bottom">bottom</option>
+                <option value="center">center</option>
+                <option value="top">top</option>
+              </select>
+            </div>
+          </div>
 
-          <label for="caption-position">Posição da legenda</label>
-          <select id="caption-position">
-            <option value="bottom">bottom</option>
-            <option value="center">center</option>
-            <option value="top">top</option>
-          </select>
-
-          <label for="caption-color">Cor da legenda</label>
-          <input id="caption-color" type="color" value="#ffffff" />
-
-          <label for="caption-size">Tamanho da legenda</label>
-          <input id="caption-size" type="number" min="24" max="80" value="42" />
+          <div class="field-row">
+            <div>
+              <label for="caption-color">Cor da legenda</label>
+              <input id="caption-color" type="color" value="#ffffff" />
+            </div>
+            <div>
+              <label for="caption-size">Tamanho da legenda</label>
+              <input id="caption-size" type="number" min="24" max="80" value="42" />
+            </div>
+          </div>
 
           <label for="output-quality">Qualidade</label>
           <select id="output-quality">
@@ -163,16 +164,36 @@
         </form>
       </section>
 
-      <section class="card">
+      <section class="card" id="how-it-works">
         <h2>Como usar</h2>
         <p>Cole a URL do vídeo, analise os melhores momentos, selecione o intervalo desejado e gere o clipe com legenda.</p>
         <p>Use os formatos <strong>00:12</strong> ou <strong>01:23:45</strong> para início e fim, e escolha <strong>9:16</strong> para vídeos verticais prontos para redes sociais.</p>
+      </section>
+
+      <section class="card clips-section">
+        <h2>Galeria de clipes sugeridos</h2>
+        <p>Veja as sugestões de trechos detectados automaticamente e clique para usar no editor.</p>
+        <div id="clips-gallery" class="clips-gallery">
+          <div class="clip-card placeholder">Nenhum clipe ainda — inicie a análise.</div>
+        </div>
       </section>
 
       <section class="card" id="download-card" hidden>
         <h2>Download</h2>
         <p>Seu clipe foi gerado com sucesso.</p>
         <a id="download-link" class="download-link">Baixar clipe</a>
+      </section>
+
+      <section class="card faq-section">
+        <h2>Perguntas frequentes</h2>
+        <details>
+          <summary>Como o Clipador decide o melhor momento?</summary>
+          <p>Ele combina análise de áudio e transcrição para priorizar trechos com fala clara, emoção e picos de engajamento.</p>
+        </details>
+        <details>
+          <summary>Posso usar URLs de qualquer site?</summary>
+          <p>Sim, o backend suporta YouTube e várias plataformas de vídeo populares via yt-dlp.</p>
+        </details>
       </section>
 
       <section class="card log-card">
