@@ -87,129 +87,141 @@ const renderMoments = (moments) => {
 
 const updateAnalysisResult = (videoInfo, moments) => {
   analysisResult.hidden = false;
-  videoTitle.textContent = videoInfo.title || "-";
-  videoDuration.textContent = videoInfo.duration ? `${videoInfo.duration} segundos` : "-";
-  videoPlatform.textContent = videoInfo.platform || "-";
-  renderMoments(moments);
-  renderClips(moments);
-};
+  const API_BASE = '/api';
 
-const renderClips = (moments) => {
-  const gallery = document.getElementById("clips-gallery");
-  if (!gallery) return;
-  gallery.innerHTML = "";
-  if (!moments || moments.length === 0) {
-    gallery.innerHTML = '<div class="clip-card placeholder">Nenhum clipe ainda — inicie a análise.</div>';
-    return;
-  }
+  function $(id) { return document.getElementById(id); }
 
-  moments.forEach((moment) => {
-    const card = document.createElement("div");
-    card.className = "clip-card";
-
-    const thumb = document.createElement("div");
-    thumb.className = "thumb";
-    card.appendChild(thumb);
-
-    const meta = document.createElement("div");
-    meta.className = "meta";
-    meta.innerHTML = `
-      <strong>${moment.label || "Momento detectado"}</strong>
-      <span>${moment.start} → ${moment.end}</span>
-      <span>${moment.tag_label || moment.tag || ""}</span>
-    `;
-    card.appendChild(meta);
-
-    const actions = document.createElement("div");
-    actions.className = "actions";
-    const useBtn = document.createElement("button");
-    useBtn.type = "button";
-    useBtn.textContent = "Usar";
-    useBtn.addEventListener("click", () => {
-      startTime.value = moment.start;
-      endTime.value = moment.end;
-      clipUrl.value = currentVideoUrl;
-      clipCard.hidden = false;
-      log(`Momento ${moment.start} → ${moment.end} aplicado ao clipe`);
-    });
-    const previewBtn = document.createElement("button");
-    previewBtn.type = "button";
-    previewBtn.textContent = "Editar";
-    previewBtn.addEventListener("click", () => {
-      clipUrl.value = currentVideoUrl;
-      clipCard.hidden = false;
-      log(`Abra o editor para o trecho ${moment.start} → ${moment.end}`);
-    });
-    actions.appendChild(useBtn);
-    actions.appendChild(previewBtn);
-    card.appendChild(actions);
-
-    gallery.appendChild(card);
-  });
-};
-
-const pollStatus = async (jobId) => {
-  polling = true;
-  while (polling) {
+  document.getElementById('analyze-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = $('video-url').value.trim();
+    const max = Math.min(Math.max(parseInt($('max-moments').value, 10) || 5, 1), 10);
+    if (!url) return log('URL inválida');
+    showAnalysisCard();
     try {
-      const response = await fetch(`/api/video/status/${jobId}`);
-      const data = await response.json();
-      showAnalysisState(data.status, data.progress ?? 0, data.status === "done" ? "Análise concluída." : data.status === "error" ? data.error || "Erro interno" : "Analisando...");
+      const res = await fetch(`${API_BASE}/video/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, max_moments: max }),
+      });
+      if (!res.ok) throw new Error('Falha ao iniciar análise');
+      const data = await res.json();
+      log('Análise iniciada: ' + data.job_id);
+      pollStatus(data.job_id);
+    } catch (err) {
+      log(err.message);
+    }
+  });
 
-      if (data.status === "done") {
-        polling = false;
-        analyzeButton.disabled = false;
-        clipButton.disabled = false;
-        currentVideoUrl = document.getElementById("video-url").value;
-        clipUrl.value = currentVideoUrl;
-        clipCard.hidden = false;
-        updateAnalysisResult(data.result ?? {}, data.result?.moments ?? []);
-        log("Análise concluída com sucesso.");
-        break;
+  async function pollStatus(jobId) {
+    try {
+      const res = await fetch(`${API_BASE}/video/status/${jobId}`);
+      const data = await res.json();
+      $('analysis-status').textContent = data.status;
+      $('analysis-progress').style.width = (data.progress || 0) + '%';
+      $('analysis-message').textContent = data.message || '';
+      if (data.status === 'done') {
+        renderResult(data.result || {});
+      } else if (data.status === 'error') {
+        log('Erro: ' + (data.message || 'unknown'));
+      } else {
+        setTimeout(() => pollStatus(jobId), 1200);
       }
-
-      if (data.status === "error") {
-        polling = false;
-        analyzeButton.disabled = false;
-        log(`Erro na análise: ${data.error || "Falha desconhecida"}`);
-        break;
-      }
-
-        await new Promise((resolve) => setTimeout(resolve, 1800));
-    } catch (error) {
-      polling = false;
-      analyzeButton.disabled = false;
-      log(`Falha ao obter status: ${error.message}`);
-      showAnalysisState("error", 0, "Não foi possível obter status.");
-      break;
+    } catch (err) {
+      log('Erro ao consultar status: ' + err.message);
     }
   }
-};
 
-analyzeForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const url = document.getElementById("video-url").value.trim();
-  const maxMoments = Number(document.getElementById("max-moments").value) || 5;
-
-  if (!url) {
-    log("Informe a URL do vídeo antes de analisar.");
-    return;
+  function renderResult(result) {
+    $('analysis-result').hidden = false;
+    $('video-title').textContent = result.title || '-';
+    $('video-duration').textContent = result.duration || '-';
+    $('video-platform').textContent = result.platform || '-';
+    const moments = result.moments || [];
+    const container = $('moments-container');
+    container.innerHTML = '';
+    moments.forEach((m) => {
+      const el = document.createElement('div');
+      el.className = 'moment';
+      el.innerHTML = `<strong>${m.label || 'Momento'}</strong><p>${m.start} — ${m.end}</p><button data-start="${m.start}" data-end="${m.end}">Usar</button>`;
+      container.appendChild(el);
+      el.querySelector('button').addEventListener('click', () => openClipEditor(m.start, m.end));
+    });
+    $('moments-list').hidden = false;
+    $('clip-card').hidden = false;
   }
 
-  analyzeButton.disabled = true;
-  clipButton.disabled = true;
-  polling = false;
-  analysisResult.hidden = true;
-  momentsList.hidden = true;
-  clipCard.hidden = true;
-  downloadCard.hidden = true;
-  clipsGallery.innerHTML = '<div class="clip-card placeholder">Nenhum clipe ainda — inicie a análise.</div>';
-  showAnalysisState("pending", 0, "Solicitando análise...");
-  log(`Iniciando análise para ${url}`);
+  function openClipEditor(start, end) {
+    $('clip-url').value = $('video-url').value;
+    $('start-time').value = start;
+    $('end-time').value = end;
+    window.location.hash = '#clip-card';
+  }
 
-  try {
-    const response = await fetch("/api/video/analyze", {
-      method: "POST",
+  document.getElementById('clip-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      video_url: $('clip-url').value.trim(),
+      start_time: $('start-time').value.trim(),
+      end_time: $('end-time').value.trim(),
+      aspect_ratio: $('aspect-ratio').value,
+      caption: {
+        text: $('caption-text').value || '',
+        style: $('caption-style').value,
+        position: $('caption-position').value,
+        color: $('caption-color').value,
+        font_size: parseInt($('caption-size').value, 10) || 42,
+      },
+      output_quality: $('output-quality').value,
+    };
+    try {
+      const res = await fetch(`${API_BASE}/clip/create`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        log('Erro ao criar clipe: ' + (err.detail || res.statusText));
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = $('download-link');
+      link.href = url;
+      link.download = 'clipador.mp4';
+      $('download-card').hidden = false;
+      log('Clipe pronto para download');
+    } catch (err) {
+      log('Erro ao criar clipe: ' + err.message);
+    }
+  });
+
+  function renderClips(clips) {
+    const gallery = $('clips-gallery');
+    gallery.innerHTML = '';
+    if (!clips || clips.length === 0) {
+      gallery.innerHTML = '<div class="clip-card placeholder">Nenhum clipe ainda — inicie a análise.</div>';
+      return;
+    }
+    clips.forEach((c) => {
+      const card = document.createElement('div');
+      card.className = 'clip-card';
+      card.innerHTML = `<img src="${c.thumb || '/static/placeholder.png'}" alt="thumb" /><div class="clip-meta"><strong>${c.title}</strong><small>${c.start} — ${c.end}</small></div>`;
+      card.addEventListener('click', () => openClipEditor(c.url, c.start, c.end));
+      gallery.appendChild(card);
+    });
+  }
+
+  function log(text) {
+    const out = $('log-output');
+    const p = document.createElement('div');
+    p.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+    out.prepend(p);
+  }
+
+  function showAnalysisCard() {
+    document.getElementById('analysis-card').hidden = false;
+  }
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url, max_moments: maxMoments }),
     });
